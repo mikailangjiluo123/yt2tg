@@ -1,0 +1,23 @@
+# 成功的下载运行会留下含视频标题的公开日志，跑完后立刻删掉；失败的保留供排查。
+name: cleanup
+on:
+  workflow_run:
+    workflows: [yt2tg]
+    types: [completed]
+
+permissions:
+  actions: write
+
+concurrency:
+  group: yt2tg-cleanup
+
+jobs:
+  delete-logs:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success'
+    steps:
+      - name: Delete successful run logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/${{ github.event.workflow_run.id }}/logs"

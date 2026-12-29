@@ -96,6 +96,19 @@ class TgUploader {
     return entity;
   }
 
+  // channels.* 的 TL 参数类型是 InputChannel，显式转换，别依赖 gramjs 自动适配。
+  _inputChannel(entity) {
+    const { Api } = require('telegram');
+    if (!entity) return null;
+    if (entity.className === 'Channel') {
+      return new Api.InputChannel({ channelId: entity.id, accessHash: entity.accessHash });
+    }
+    if (entity.className === 'InputPeerChannel') {
+      return new Api.InputChannel({ channelId: entity.channelId, accessHash: entity.accessHash });
+    }
+    return entity;
+  }
+
   async ensureYearGroup(year) {
     const cfg = this.cfg;
     if (this.shelfCache.years[year]) return this.shelfCache.years[year];
@@ -121,7 +134,7 @@ class TgUploader {
       const chat = (res.chats || []).find((ch) => ch.megagroup || (ch.className === 'Channel' && ch.megagroup));
       if (!chat) throw new Error('创建年度群组失败');
       try {
-        await c.invoke(new Api.channels.ToggleForum({ channel: chat, enabled: true, tabs: true }));
+        await c.invoke(new Api.channels.ToggleForum({ channel: this._inputChannel(chat), enabled: true, tabs: true }));
       } catch (e) {
         log('开启 forum 失败（可手动在群里开启话题）:', e.message);
       }
@@ -141,8 +154,8 @@ class TgUploader {
 
     // Reuse an existing topic if Telegram already has one with this name.
     try {
-      const res = await c.invoke(new Api.messages.GetForumTopics({
-        peer: peer, offsetDate: 0, offsetId: 0, offsetTopic: 0, limit: 100,
+      const res = await c.invoke(new Api.channels.GetForumTopics({
+        channel: this._inputChannel(peer), offsetDate: 0, offsetId: 0, offsetTopic: 0, limit: 100,
       }));
       const topics = (res.topics && res.topics.topics) || res.topics || [];
       for (const t of topics) {
@@ -157,8 +170,8 @@ class TgUploader {
 
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const res = await c.invoke(new Api.messages.CreateForumTopic({
-          channel: peer,
+        const res = await c.invoke(new Api.channels.CreateForumTopic({
+          channel: this._inputChannel(peer),
           title: title.slice(0, 128),
           randomId: bigInt(crypto.randomBytes(6).toString('hex'), 16),
         }));
@@ -174,7 +187,7 @@ class TgUploader {
         if (attempt === 0 && isForumErr) {
           log('forum 未开启，自动开启后重试');
           try {
-            await c.invoke(new Api.channels.ToggleForum({ channel: peer, enabled: true, tabs: true }));
+            await c.invoke(new Api.channels.ToggleForum({ channel: this._inputChannel(peer), enabled: true, tabs: true }));
           } catch (x) { log('ToggleForum 失败:', x.message); }
           await sleep(1000);
           continue;
