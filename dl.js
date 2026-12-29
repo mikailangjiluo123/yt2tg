@@ -51,9 +51,15 @@ async function ensureTools(cfg) {
     ytdlpPath = ytdlp;
 
     let ffOk = false;
-    if (cfg.fetchFfmpeg) {
+    if (cfg.fetchFfmpeg || cfg.ffmpegBin) {
       const ff = cfg.ffmpegBin || path.join(cfg.cacheDir, 'ffmpeg');
-      if (!cfg.ffmpegBin) {
+      if (cfg.ffmpegBin) {
+        try {
+          const r = await runProc(ff, ['-version'], 30000);
+          ffOk = r.code === 0;
+        } catch (e) { ffOk = false; }
+        if (!ffOk) log('指定的 ffmpeg 不可用: ' + ff);
+      } else {
         try {
           const r = await runProc(ff, ['-version'], 30000);
           ffOk = r.code === 0;
