@@ -5,6 +5,7 @@
 // Env: URLS, GIST_ID, GH_PAT, EXTRA_YTDLP_ARGS (proxy), YTDLP_BIN
 
 const { spawnSync } = require('child_process');
+const { siteArgs } = require('./siteArgs');
 
 const GIST_ID = process.env.GIST_ID;
 const GH_PAT = process.env.GH_PAT;
@@ -58,6 +59,7 @@ function humanSize(bytes) {
 function probeOne(ytdlpBin, url, extraArgs) {
   const args = ['-J', '--no-warnings', '--no-playlist', '-I', '1', url];
   for (const a of (extraArgs || '').split(/\s+/).filter(Boolean)) args.push(a);
+  args.push(...siteArgs(url));
   const r = spawnSync(ytdlpBin || 'yt-dlp', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 120000 });
   if (r.status !== 0 || !r.stdout.trim()) {
     return { url, title: null, error: (r.stderr || '').trim().split('\n').slice(-2).join(' ').slice(0, 300) || ('yt-dlp 退出 ' + r.status) };

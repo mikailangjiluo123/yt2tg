@@ -8,6 +8,7 @@
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { siteArgs } = require('./siteArgs');
 
 const YTDLP_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp';
 // ffmpeg-static ships a single static binary per platform tag.
@@ -109,6 +110,7 @@ async function resolveUrl(cfg, url) {
   const ytdlp = requireYtdlp();
   const args = ['-J', '--no-warnings', '--flat-playlist', '--playlist-items', '1-' + cfg.maxPlaylistItems];
   if (cfg.extraYtdlpArgs) args.push(...cfg.extraYtdlpArgs.split(/\s+/).filter(Boolean));
+  args.push(...siteArgs(url));
   args.push(url);
   const r = await runProc(ytdlp, args, 120000);
   if (r.code !== 0 || !r.stdout.trim()) {
@@ -158,6 +160,7 @@ function downloadItem(cfg, jobDir, url, onProgress, procRef) {
       args.push('--ffmpeg-location', ffmpegPath);
     }
     if (cfg.extraYtdlpArgs) args.push(...cfg.extraYtdlpArgs.split(/\s+/).filter(Boolean));
+    args.push(...siteArgs(url));
     args.push(url);
 
     const p = spawn(requireYtdlp(), args, { stdio: ['ignore', 'pipe', 'pipe'] });
