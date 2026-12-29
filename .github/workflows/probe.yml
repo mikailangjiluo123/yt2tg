@@ -1,0 +1,52 @@
+# 格式探测：读取视频真实提供的分辨率/编码列表（不下载），结果写入归档 Gist 供面板展示。
+name: yt2tg-probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: '视频链接（最多 10 个）'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yt2tg-probe
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 安装依赖
+        run: |
+          npm install --omit=dev --no-audit --no-fund
+          pip install -q yt-dlp
+          echo "YTDLP_BIN=$(which yt-dlp)" >> "$GITHUB_ENV"
+
+      - name: 建立 natvps 下载隧道
+        env:
+          NATVPS_SSH_KEY: ${{ secrets.NATVPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$NATVPS_SSH_KEY" > ~/.ssh/natvps_key
+          chmod 600 ~/.ssh/natvps_key
+          ssh -i ~/.ssh/natvps_key -p 10009 -o StrictHostKeyChecking=accept-new \
+            -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
+            -f -N -D 1080 root@160.202.65.99
+          echo "EXTRA_YTDLP_ARGS=--proxy socks5h://127.0.0.1:1080" >> "$GITHUB_ENV"
+
+      - name: 探测格式
+        env:
+          URLS: ${{ github.event.inputs.urls }}
+          GIST_ID: ${{ secrets.ARCHIVE_GIST_ID }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: node probe.js
