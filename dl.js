@@ -110,7 +110,7 @@ async function resolveUrl(cfg, url) {
   const ytdlp = requireYtdlp();
   const args = ['-J', '--no-warnings', '--flat-playlist', '--playlist-items', '1-' + cfg.maxPlaylistItems];
   if (cfg.extraYtdlpArgs) args.push(...cfg.extraYtdlpArgs.split(/\s+/).filter(Boolean));
-  args.push(...siteArgs(url));
+  args.push(...(await siteArgs(url)));
   args.push(url);
   const r = await runProc(ytdlp, args, 120000);
   if (r.code !== 0 || !r.stdout.trim()) {
@@ -142,7 +142,8 @@ async function resolveUrl(cfg, url) {
 
 // Download one item. Emits progress via onProgress({pct, speed, eta}).
 // Resolves with the list of finished media file paths.
-function downloadItem(cfg, jobDir, url, onProgress, procRef) {
+async function downloadItem(cfg, jobDir, url, onProgress, procRef) {
+  const siteExtra = await siteArgs(url);
   return new Promise((resolve, reject) => {
     fs.mkdirSync(jobDir, { recursive: true });
     const args = [
@@ -160,7 +161,7 @@ function downloadItem(cfg, jobDir, url, onProgress, procRef) {
       args.push('--ffmpeg-location', ffmpegPath);
     }
     if (cfg.extraYtdlpArgs) args.push(...cfg.extraYtdlpArgs.split(/\s+/).filter(Boolean));
-    args.push(...siteArgs(url));
+    args.push(...siteExtra);
     args.push(url);
 
     const p = spawn(requireYtdlp(), args, { stdio: ['ignore', 'pipe', 'pipe'] });

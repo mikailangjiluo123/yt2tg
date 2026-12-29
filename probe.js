@@ -56,10 +56,10 @@ function humanSize(bytes) {
   return mb >= 1024 ? (mb / 1024).toFixed(2) + 'GB' : Math.round(mb) + 'MB';
 }
 
-function probeOne(ytdlpBin, url, extraArgs) {
+async function probeOne(ytdlpBin, url, extraArgs) {
   const args = ['-J', '--no-warnings', '--no-playlist', '-I', '1', url];
   for (const a of (extraArgs || '').split(/\s+/).filter(Boolean)) args.push(a);
-  args.push(...siteArgs(url));
+  args.push(...(await siteArgs(url)));
   const r = spawnSync(ytdlpBin || 'yt-dlp', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 120000 });
   if (r.status !== 0 || !r.stdout.trim()) {
     return { url, title: null, error: (r.stderr || '').trim().split('\n').slice(-2).join(' ').slice(0, 300) || ('yt-dlp 退出 ' + r.status) };
@@ -105,7 +105,7 @@ async function main() {
   const results = [];
   for (const u of urls) {
     console.log('[probe] ' + u);
-    results.push(probeOne(process.env.YTDLP_BIN, u, process.env.EXTRA_YTDLP_ARGS));
+    results.push(await probeOne(process.env.YTDLP_BIN, u, process.env.EXTRA_YTDLP_ARGS));
   }
   await writeGistFile(JSON.stringify({ ts: new Date().toISOString(), results }, null, 2));
   for (const r of results) {
