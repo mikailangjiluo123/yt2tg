@@ -1,0 +1,13 @@
+{
+  "name": "yt2tg-actions",
+  "version": "1.0.0",
+  "description": "Video URL -> yt-dlp download -> Telegram shelf upload (GitHub Actions edition).",
+  "main": "actions-run.js",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node actions-run.js" },
+  "dependencies": {
+    "big-integer": "^1.6.52",
+    "telegram": "^2.26.22"
+  }
+}
