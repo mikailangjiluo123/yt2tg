@@ -68,11 +68,11 @@ jobs:
           echo "SHELF_DAILY=true" >> "$GITHUB_ENV"
           QUALITY="${{ github.event_name == 'workflow_dispatch' && github.event.inputs.quality || 'best' }}"
           CODEC="${{ github.event_name == 'workflow_dispatch' && github.event.inputs.codec || 'any' }}"
-          # 画质档位按视频站自身提供的分辨率阶梯精确匹配，选不到就退低一档
+          # 画质档位按视频站自身提供的分辨率阶梯精确匹配；每档匹配不到就继续降档，最后 b 兜底保证任何视频都能下
           tiers() { case "$QUALITY" in
-            2160p) echo "2160 1440 1080 720" ;; 1440p) echo "1440 1080 720" ;;
-            1080p) echo "1080 720" ;; 720p) echo "720 480" ;;
-            480p) echo "480 360" ;; 360p) echo "360" ;; *) echo "" ;; esac; }
+            2160p) echo "2160 1440 1080 720 480 360 240 144" ;; 1440p) echo "1440 1080 720 480 360 240 144" ;;
+            1080p) echo "1080 720 480 360 240 144" ;; 720p) echo "720 480 360 240 144" ;;
+            480p) echo "480 360 240 144" ;; 360p) echo "360 240 144" ;; *) echo "" ;; esac; }
           # 编码匹配用包含匹配：av01/vp9/avc(h264)/hev1(hevc)
           codec_match() { case "$CODEC" in av1) echo "av01" ;; vp9) echo "vp9" ;; h264) echo "avc" ;; hevc) echo "hev1" ;; *) echo "" ;; esac; }
           C=$(codec_match)
