@@ -58,4 +58,5 @@ jobs:
           GIST_ID: ${{ secrets.ARCHIVE_GIST_ID }}
           GH_PAT: ${{ secrets.GH_PAT }}
           BILI_COOKIE: ${{ secrets.BILI_COOKIE }}
+          YT_COOKIE: ${{ secrets.YT_COOKIE }}
         run: node probe.js

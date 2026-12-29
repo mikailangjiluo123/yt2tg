@@ -132,6 +132,7 @@ jobs:
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
           TG_SESSION: ${{ secrets.TG_SESSION }}
           BILI_COOKIE: ${{ secrets.BILI_COOKIE }}
+          YT_COOKIE: ${{ secrets.YT_COOKIE }}
           YT2TG_URLS_INPUT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.urls || github.event.comment.body }}
           TZ: Asia/Shanghai
         run: node actions-run.js

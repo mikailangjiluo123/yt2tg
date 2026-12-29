@@ -12,6 +12,10 @@ function isBili(url) {
   return /bilibili\.com|b23\.tv/i.test(String(url || ''));
 }
 
+function isYouTube(url) {
+  return /youtube\.com|youtu\.be/i.test(String(url || ''));
+}
+
 // Anonymous fingerprint cookie file for Bilibili. Its WAF answers datacenter
 // IPs with HTTP 412 unless a real buvid3/buvid4 (issued by finger/spi) is
 // presented as an actual cookie jar; hand-set Cookie headers are ignored.
@@ -20,26 +24,33 @@ let cookieFilePromise = null;
 function biliCookieFile() {
   if (!cookieFilePromise) {
     const envCookie = (process.env.BILI_COOKIE || '').trim();
-    cookieFilePromise = (envCookie ? Promise.resolve(writeHeaderCookieFile(envCookie)) : build())
+    cookieFilePromise = (envCookie ? Promise.resolve(writeHeaderCookieFile(envCookie, ['.bilibili.com'], 'BILI_COOKIE')) : build())
       .catch((e) => { cookieFilePromise = null; throw e; });
   }
   return cookieFilePromise;
 }
 
-// BILI_COOKIE: a raw browser Cookie header ("k=v; k=v") for .bilibili.com.
-// Real-browser cookies clear the WAF challenge that anonymous spi cookies can't.
-function writeHeaderCookieFile(raw) {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bili-')), 'cookies.txt');
+// BILI_COOKIE / YT_COOKIE: a raw browser Cookie header ("k=v; k=v") for the
+// site. Real-browser cookies clear the WAF/bot challenges that anonymous
+// jars can't on datacenter IPs.
+function writeHeaderCookieFile(raw, domains, tag) {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ck-')), 'cookies.txt');
   const exp = Math.floor(Date.now() / 1000) + 31536000;
   const pairs = raw.split(';').map((s) => s.trim()).filter(Boolean).map((s) => {
     const i = s.indexOf('=');
     return i > 0 ? [s.slice(0, i).trim(), s.slice(i + 1).trim()] : null;
   }).filter(Boolean);
-  if (!pairs.length) throw new Error('BILI_COOKIE 不是 k=v; k=v 格式');
-  const body = pairs.map(([n, v]) => `.bilibili.com\tTRUE\t/\tTRUE\t${exp}\t${n}\t${v}`).join('\n');
+  if (!pairs.length) throw new Error(tag + ' 不是 k=v; k=v 格式');
+  const body = pairs.flatMap(([n, v]) => domains.map((d) => `${d}\tTRUE\t/\tTRUE\t${exp}\t${n}\t${v}`)).join('\n');
   fs.writeFileSync(file, '# Netscape HTTP Cookie File\n' + body + '\n');
-  console.log('[siteArgs] BILI_COOKIE used, ' + pairs.length + ' cookies: ' + pairs.map((p) => p[0]).join(','));
+  console.log('[siteArgs] ' + tag + ' used, ' + pairs.length + ' cookies: ' + pairs.map((p) => p[0]).join(','));
   return file;
+}
+
+function ytCookieFile() {
+  const raw = (process.env.YT_COOKIE || '').trim();
+  if (!raw) return null;
+  return writeHeaderCookieFile(raw, ['.youtube.com', '.youtu.be'], 'YT_COOKIE');
 }
 
 async function build() {
@@ -73,6 +84,10 @@ async function build() {
 // Extra yt-dlp args for a URL. Async because Bilibili cookies come from an API.
 async function siteArgs(url) {
   const s = String(url || '');
+  if (isYouTube(s)) {
+    const f = ytCookieFile();
+    return f ? ['--cookies', f] : [];
+  }
   if (!isBili(s)) return [];
   const args = [
     '--add-headers', 'User-Agent: ' + UA,
@@ -88,4 +103,4 @@ async function siteArgs(url) {
   return args;
 }
 
-module.exports = { isBili, siteArgs, biliCookieFile, UA };
+module.exports = { isBili, isYouTube, siteArgs, biliCookieFile, ytCookieFile, UA };
