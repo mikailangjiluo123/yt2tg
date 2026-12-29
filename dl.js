@@ -210,6 +210,11 @@ function downloadItem(cfg, jobDir, url, onProgress, procRef) {
     p.on('error', (e) => reject(new Error('yt-dlp 启动失败: ' + e.message)));
     p.on('close', (code) => {
       if (code === 0) {
+        if (!files.length) {
+          reject(new Error('yt-dlp 正常退出但没有产出文件' +
+            (stderrTail ? '：' + stderrTail.trim().split('\n').slice(-3).join(' | ').slice(0, 300) : '')));
+          return;
+        }
         if (onProgress) onProgress({ stage: 'downloaded', pct: 100 });
         resolve(files);
       } else {
