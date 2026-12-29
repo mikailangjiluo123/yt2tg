@@ -19,6 +19,17 @@ on:
           - '720p'
           - '480p'
           - '360p'
+      codec:
+        description: '编码格式'
+        required: false
+        default: any
+        type: choice
+        options:
+          - any
+          - av1
+          - vp9
+          - h264
+          - hevc
   issue_comment:
     types: [created]
 
@@ -56,15 +67,25 @@ jobs:
           echo "SHELF_PREFIX=视频仓库" >> "$GITHUB_ENV"
           echo "SHELF_DAILY=true" >> "$GITHUB_ENV"
           QUALITY="${{ github.event_name == 'workflow_dispatch' && github.event.inputs.quality || 'best' }}"
-          case "$QUALITY" in
-            2160p) F='bv*[height=2160]+ba/bv*[height=1440]+ba/bv*[height=1080]+ba/bv*[height<=720]+ba/b' ;;
-            1440p) F='bv*[height=1440]+ba/bv*[height=1080]+ba/bv*[height<=720]+ba/b' ;;
-            1080p) F='bv*[height=1080]+ba/bv*[height<=720]+ba/b' ;;
-            720p)  F='bv*[height=720]+ba/bv*[height<=480]+ba/b' ;;
-            480p)  F='bv*[height=480]+ba/bv*[height<=360]+ba/b' ;;
-            360p)  F='bv*[height=360]+ba/b' ;;
-            *)     F='bv*+ba/b' ;;
-          esac
+          CODEC="${{ github.event_name == 'workflow_dispatch' && github.event.inputs.codec || 'any' }}"
+          # 画质档位按视频站自身提供的分辨率阶梯精确匹配，选不到就退低一档
+          tiers() { case "$QUALITY" in
+            2160p) echo "2160 1440 1080 720" ;; 1440p) echo "1440 1080 720" ;;
+            1080p) echo "1080 720" ;; 720p) echo "720 480" ;;
+            480p) echo "480 360" ;; 360p) echo "360" ;; *) echo "" ;; esac; }
+          # 编码匹配用包含匹配：av01/vp9/avc(h264)/hev1(hevc)
+          codec_match() { case "$CODEC" in av1) echo "av01" ;; vp9) echo "vp9" ;; h264) echo "avc" ;; hevc) echo "hev1" ;; *) echo "" ;; esac; }
+          C=$(codec_match)
+          if [ -z "$(tiers)" ]; then
+            if [ -n "$C" ]; then F="bv*[vcodec*=$C]+ba/bv*+ba/b"; else F='bv*+ba/b'; fi
+          else
+            F=""
+            for h in $(tiers); do
+              [ -n "$C" ] && F="${F}bv*[height=${h}][vcodec*=${C}]+ba/"
+              F="${F}bv*[height=${h}]+ba/"
+            done
+            F="${F}b"
+          fi
           echo "YTDLP_FORMAT=$F" >> "$GITHUB_ENV"
           echo "YTDLP_BIN=$(which yt-dlp)" >> "$GITHUB_ENV"
           echo "FFMPEG_BIN=$(which ffmpeg)" >> "$GITHUB_ENV"
