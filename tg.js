@@ -112,7 +112,7 @@ class TgUploader {
   async ensureYearGroup(year) {
     const cfg = this.cfg;
     if (this.shelfCache.years[year]) return this.shelfCache.years[year];
-    const title = '影片仓库 ' + year;
+    const title = (this.cfg.shelfPrefix || '影片仓库') + ' ' + year;
     const { Api } = require('telegram');
     const c = this.clients[0];
 
@@ -128,7 +128,7 @@ class TgUploader {
       log('创建年度群组 ' + title);
       const res = await c.invoke(new Api.channels.CreateChannel({
         title: title,
-        about: '视频网站 → Telegram 自动归档（每年一个群，每月一个话题）',
+        about: '自动归档（每年一个群，按时间分话题）',
         megagroup: true,
       }));
       const chat = (res.chats || []).find((ch) => ch.megagroup || (ch.className === 'Channel' && ch.megagroup));
@@ -199,10 +199,13 @@ class TgUploader {
   }
 
   // Resolve (year, month) to {chatId, topicId}; nulls let the caller fall back.
-  async resolveShelves(year, month) {
+  async resolveShelves(year, month, day) {
     try {
       const chatId = await this.ensureYearGroup(year);
-      const topicId = await this.ensureMonthTopic(chatId, year + ' 年 ' + month + ' 月');
+      const topicTitle = (this.cfg.shelfDaily && day)
+        ? String(Number(month)) + ' 月 ' + String(Number(day)) + ' 日'
+        : year + ' 年 ' + month + ' 月';
+      const topicId = await this.ensureMonthTopic(chatId, topicTitle);
       if (topicId) return { chatId, topicId };
     } catch (e) {
       log('书架解析失败（回退到 TG_FALLBACK_TARGET）:', e.message);

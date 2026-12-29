@@ -337,7 +337,11 @@ class Worker {
       let chatId = job.shelfChatId, topicId = job.shelfTopicId;
       if (!chatId) {
         const lt = new Date();
-        const shelf = await this.tg.resolveShelves(String(lt.getFullYear()), String(lt.getMonth() + 1).padStart(2, '0'));
+        const shelf = await this.tg.resolveShelves(
+          String(lt.getFullYear()),
+          String(lt.getMonth() + 1).padStart(2, '0'),
+          String(lt.getDate()).padStart(2, '0'),
+        );
         if (!shelf.chatId) throw new Error('没有可用的上传目标');
         job.shelfChatId = chatId = shelf.chatId;
         job.shelfTopicId = topicId = shelf.topicId;

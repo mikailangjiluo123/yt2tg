@@ -54,7 +54,7 @@ function report(summary) {
     if (j.error) lines.push('> 失败原因: ' + j.error);
     lines.push('');
   }
-  lines.push('文件已按 pikpak2tg 书架归档：影片仓库 {年} → {年} 年 {月} 月 话题。');
+  lines.push('文件已自动归档：' + (process.env.SHELF_PREFIX || '影片仓库') + ' {年} → ' + (process.env.SHELF_DAILY === 'true' ? '{月} 月 {日} 日' : '{年} 年 {月} 月') + ' 话题。');
   return lines.join('\n');
 }
 

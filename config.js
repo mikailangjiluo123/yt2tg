@@ -27,6 +27,8 @@ const config = {
   sessionFile: str(process.env.TG_SESSION_FILE, ''),
   // Fallback chat when the year-group/month-topic machinery fails
   fallbackTarget: str(process.env.TG_FALLBACK_TARGET, ''),
+  shelfPrefix: str(process.env.SHELF_PREFIX, '影片仓库'),
+  shelfDaily: bool(process.env.SHELF_DAILY, false),
 
   // Web panel
   port: num(process.env.PORT || process.env.SERVER_PORT, 8080),

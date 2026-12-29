@@ -40,6 +40,8 @@ jobs:
           npm install --omit=dev --no-audit --no-fund
           pip install -q yt-dlp
           command -v ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg
+          echo "SHELF_PREFIX=视频仓库" >> "$GITHUB_ENV"
+          echo "SHELF_DAILY=true" >> "$GITHUB_ENV"
           echo "YTDLP_BIN=$(which yt-dlp)" >> "$GITHUB_ENV"
           echo "FFMPEG_BIN=$(which ffmpeg)" >> "$GITHUB_ENV"
           echo "FETCH_FFMPEG=false" >> "$GITHUB_ENV"
