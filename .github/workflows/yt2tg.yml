@@ -105,22 +105,25 @@ jobs:
           echo "MAX_PLAYLIST_ITEMS=10" >> "$GITHUB_ENV"
           echo "UPLOAD_WORKERS=8" >> "$GITHUB_ENV"
 
-      - name: 建立 natvps 下载隧道（失败自动直连）
+      - name: 建立下载隧道（失败自动直连）
         if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.direct != 'true' }}
         env:
-          NATVPS_SSH_KEY: ${{ secrets.NATVPS_SSH_KEY }}
+          TUNNEL_SSH_KEY: ${{ secrets.TUNNEL_SSH_KEY || secrets.NATVPS_SSH_KEY }}
+          TUNNEL_HOST: ${{ secrets.TUNNEL_HOST || '160.202.65.99' }}
+          TUNNEL_PORT: ${{ secrets.TUNNEL_PORT || '10009' }}
+          TUNNEL_USER: ${{ secrets.TUNNEL_USER || 'root' }}
         run: |
           mkdir -p ~/.ssh
-          echo "$NATVPS_SSH_KEY" > ~/.ssh/natvps_key
-          chmod 600 ~/.ssh/natvps_key
-          if ssh -i ~/.ssh/natvps_key -p 10009 -o StrictHostKeyChecking=accept-new \
+          echo "$TUNNEL_SSH_KEY" > ~/.ssh/tunnel_key
+          chmod 600 ~/.ssh/tunnel_key
+          if ssh -i ~/.ssh/tunnel_key -p "$TUNNEL_PORT" -o StrictHostKeyChecking=accept-new \
             -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
             -o ConnectTimeout=15 \
-            -f -N -D 1080 root@160.202.65.99; then
+            -f -N -D 1080 "$TUNNEL_USER@$TUNNEL_HOST"; then
             echo "EXTRA_YTDLP_ARGS=--proxy socks5h://127.0.0.1:1080" >> "$GITHUB_ENV"
-            echo "已建立 natvps 隧道"
+            echo "已建立隧道（$TUNNEL_HOST）"
           else
-            echo "::warning::natvps 隧道建立失败，本次改用 GitHub 直连（国内站可用，YouTube 可能受限）"
+            echo "::warning::隧道建立失败（$TUNNEL_HOST），本次改用 GitHub 直连（国内站可用，YouTube 可能受限）"
           fi
 
       - name: 下载并上传
