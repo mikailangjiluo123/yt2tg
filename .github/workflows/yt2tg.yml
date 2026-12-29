@@ -34,6 +34,11 @@ on:
         description: '探测生成的精确格式串（填写则覆盖画质/编码）'
         required: false
         default: ''
+      direct:
+        description: '直连下载（不走 natvps 隧道，适用于 B站等国内站）'
+        required: false
+        default: false
+        type: boolean
   issue_comment:
     types: [created]
 
@@ -100,17 +105,23 @@ jobs:
           echo "MAX_PLAYLIST_ITEMS=10" >> "$GITHUB_ENV"
           echo "UPLOAD_WORKERS=8" >> "$GITHUB_ENV"
 
-      - name: 建立 natvps 下载隧道
+      - name: 建立 natvps 下载隧道（失败自动直连）
+        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.direct != 'true' }}
         env:
           NATVPS_SSH_KEY: ${{ secrets.NATVPS_SSH_KEY }}
         run: |
           mkdir -p ~/.ssh
           echo "$NATVPS_SSH_KEY" > ~/.ssh/natvps_key
           chmod 600 ~/.ssh/natvps_key
-          ssh -i ~/.ssh/natvps_key -p 10009 -o StrictHostKeyChecking=accept-new \
+          if ssh -i ~/.ssh/natvps_key -p 10009 -o StrictHostKeyChecking=accept-new \
             -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
-            -f -N -D 1080 root@160.202.65.99
-          echo "EXTRA_YTDLP_ARGS=--proxy socks5h://127.0.0.1:1080" >> "$GITHUB_ENV"
+            -o ConnectTimeout=15 \
+            -f -N -D 1080 root@160.202.65.99; then
+            echo "EXTRA_YTDLP_ARGS=--proxy socks5h://127.0.0.1:1080" >> "$GITHUB_ENV"
+            echo "已建立 natvps 隧道"
+          else
+            echo "::warning::natvps 隧道建立失败，本次改用 GitHub 直连（国内站可用，YouTube 可能受限）"
+          fi
 
       - name: 下载并上传
         env:
