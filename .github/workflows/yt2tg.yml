@@ -45,6 +45,18 @@ jobs:
           echo "MAX_PLAYLIST_ITEMS=10" >> "$GITHUB_ENV"
           echo "UPLOAD_WORKERS=8" >> "$GITHUB_ENV"
 
+      - name: 建立 natvps 下载隧道
+        env:
+          NATVPS_SSH_KEY: ${{ secrets.NATVPS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$NATVPS_SSH_KEY" > ~/.ssh/natvps_key
+          chmod 600 ~/.ssh/natvps_key
+          ssh -i ~/.ssh/natvps_key -p 10009 -o StrictHostKeyChecking=accept-new \
+            -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
+            -f -N -D 1080 root@160.202.65.99
+          echo "EXTRA_YTDLP_ARGS=--proxy socks5h://127.0.0.1:1080" >> "$GITHUB_ENV"
+
       - name: 下载并上传
         env:
           TG_API_ID: ${{ secrets.TG_API_ID }}
