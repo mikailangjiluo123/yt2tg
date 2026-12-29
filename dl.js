@@ -148,7 +148,7 @@ function downloadItem(cfg, jobDir, url, onProgress, procRef) {
       '--concurrent-fragments', String(cfg.concurrentFragments),
       '--newline', '--progress',
       '--no-mtime', '--no-warnings',
-      '--max-filesize', cfg.maxFileMb + 'm',
+      ...(cfg.maxFileMb > 0 ? ['--max-filesize', cfg.maxFileMb + 'm'] : []),
       '--no-playlist',
       '--print', 'after_move:filepath',
       '-P', jobDir,

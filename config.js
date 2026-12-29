@@ -37,7 +37,7 @@ const config = {
   adminPass: str(process.env.ADMIN_PASS, ''),
 
   // Download / upload tuning
-  maxFileMb: num(process.env.MAX_FILE_MB, 400),
+  maxFileMb: num(process.env.MAX_FILE_MB, 0),
   sliceMb: num(process.env.SLICE_MB, 1900),
   diskReserveMb: num(process.env.DISK_RESERVE_MB, 300),
   concurrentFragments: Math.min(16, num(process.env.CONCURRENT_FRAGMENTS, 6)),
