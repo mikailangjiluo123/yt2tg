@@ -13,9 +13,12 @@ on:
         type: choice
         options:
           - best
+          - '2160p'
+          - '1440p'
           - '1080p'
           - '720p'
           - '480p'
+          - '360p'
   issue_comment:
     types: [created]
 
@@ -54,9 +57,12 @@ jobs:
           echo "SHELF_DAILY=true" >> "$GITHUB_ENV"
           QUALITY="${{ github.event_name == 'workflow_dispatch' && github.event.inputs.quality || 'best' }}"
           case "$QUALITY" in
-            1080p) F='bv*[height<=1080]+ba/b' ;;
-            720p)  F='bv*[height<=720]+ba/b' ;;
-            480p)  F='bv*[height<=480]+ba/b' ;;
+            2160p) F='bv*[height=2160]+ba/bv*[height=1440]+ba/bv*[height=1080]+ba/bv*[height<=720]+ba/b' ;;
+            1440p) F='bv*[height=1440]+ba/bv*[height=1080]+ba/bv*[height<=720]+ba/b' ;;
+            1080p) F='bv*[height=1080]+ba/bv*[height<=720]+ba/b' ;;
+            720p)  F='bv*[height=720]+ba/bv*[height<=480]+ba/b' ;;
+            480p)  F='bv*[height=480]+ba/bv*[height<=360]+ba/b' ;;
+            360p)  F='bv*[height=360]+ba/b' ;;
             *)     F='bv*+ba/b' ;;
           esac
           echo "YTDLP_FORMAT=$F" >> "$GITHUB_ENV"
