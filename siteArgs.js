@@ -44,6 +44,7 @@ async function build() {
   } catch (e) {}
 
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bili-')), 'cookies.txt');
+  console.log('[siteArgs] spi OK, cookies written: ' + file + ' buvid3=' + b3.slice(0, 8) + '...');
   const ts = Math.floor(Date.now() / 1000);
   const exp = ts + 31536000;
   const line = (n, v) => `.bilibili.com\tTRUE\t/\tTRUE\t${exp}\t${n}\t${v}`;
@@ -59,7 +60,7 @@ async function siteArgs(url) {
     '--add-headers', 'User-Agent: ' + UA,
     '--add-headers', 'Referer: https://www.bilibili.com/',
   ];
-  const cookieFile = await biliCookieFile().catch(() => null);
+  const cookieFile = await biliCookieFile().catch((e) => { console.log('[siteArgs] spi failed: ' + (e && e.message || e)); return null; });
   if (cookieFile) args.push('--cookies', cookieFile);
   else {
     // spi unavailable: anonymous buvid3 fallback is weak but better than nothing.
