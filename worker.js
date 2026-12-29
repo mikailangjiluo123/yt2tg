@@ -143,7 +143,7 @@ class Worker {
       filesTotal: j.filesTotal, filesDone: j.filesDone,
       itemIdx: j.itemIdx, itemsTotal: j.items.length,
       progress: j.progress,
-      uploaded: (j.results || []).map((r) => ({ name: r.name, parts: r.parts, chatId: r.chatId, topicId: r.topicId })),
+      uploaded: (j.results || []).map((r) => ({ name: r.name, parts: r.parts, chatId: r.chatId, topicId: r.topicId, messageIds: r.messageIds })),
     }));
   }
 

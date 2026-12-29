@@ -81,6 +81,14 @@ async function main() {
 
   const summary = worker.summary();
   fs.writeFileSync('yt2tg-report.md', report(summary));
+  fs.writeFileSync('yt2tg-summary.json', JSON.stringify({
+    runId: process.env.GITHUB_RUN_ID,
+    date: new Date().toISOString(),
+    jobs: summary.map((j) => ({
+      url: j.url, title: j.title, uploader: j.uploader, status: j.status, error: j.error,
+      uploaded: j.uploaded,
+    })),
+  }, null, 2));
   for (const j of summary) {
     log((j.status === 'done' ? 'OK ' : 'FAIL ') + (j.title || j.url) +
       ' ' + (j.uploaded ? j.uploaded.length : 0) + ' 个文件' + (j.error ? ' — ' + j.error : ''));

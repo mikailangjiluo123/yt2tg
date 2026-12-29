@@ -6,6 +6,16 @@ on:
       urls:
         description: '视频/播放列表链接（可多行多个）'
         required: true
+      quality:
+        description: '画质'
+        required: false
+        default: best
+        type: choice
+        options:
+          - best
+          - '1080p'
+          - '720p'
+          - '480p'
   issue_comment:
     types: [created]
 
@@ -42,6 +52,14 @@ jobs:
           command -v ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg
           echo "SHELF_PREFIX=视频仓库" >> "$GITHUB_ENV"
           echo "SHELF_DAILY=true" >> "$GITHUB_ENV"
+          QUALITY="${{ github.event_name == 'workflow_dispatch' && github.event.inputs.quality || 'best' }}"
+          case "$QUALITY" in
+            1080p) F='bv*[height<=1080]+ba/b' ;;
+            720p)  F='bv*[height<=720]+ba/b' ;;
+            480p)  F='bv*[height<=480]+ba/b' ;;
+            *)     F='bv*+ba/b' ;;
+          esac
+          echo "YTDLP_FORMAT=$F" >> "$GITHUB_ENV"
           echo "YTDLP_BIN=$(which yt-dlp)" >> "$GITHUB_ENV"
           echo "FFMPEG_BIN=$(which ffmpeg)" >> "$GITHUB_ENV"
           echo "FETCH_FFMPEG=false" >> "$GITHUB_ENV"
@@ -68,6 +86,14 @@ jobs:
           YT2TG_URLS_INPUT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.urls || github.event.comment.body }}
           TZ: Asia/Shanghai
         run: node actions-run.js
+
+      - name: 更新归档索引
+        if: ${{ !cancelled() }}
+        env:
+          GIST_ID: ${{ secrets.ARCHIVE_GIST_ID }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          ARCHIVE_FILE: yt2tg-summary.json
+        run: node archive.js append
 
       - name: 回报结果到 Issue
         if: ${{ !cancelled() && github.event_name == 'issue_comment' }}
