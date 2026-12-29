@@ -1,0 +1,67 @@
+name: yt2tg
+
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: '视频/播放列表链接（可多行多个）'
+        required: true
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+# 同一 session 不能并发连 Telegram（AuthKeyDuplicated），排队串行执行
+concurrency:
+  group: yt2tg
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issue_comment' &&
+       github.event.comment.user.login == github.repository_owner &&
+       !github.event.issue.pull_request &&
+       contains(github.event.comment.body, 'http'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 安装依赖
+        run: |
+          npm install --omit=dev --no-audit --no-fund
+          pip install -q yt-dlp
+          echo "YTDLP_BIN=$(which yt-dlp)" >> "$GITHUB_ENV"
+          echo "FFMPEG_BIN=$(which ffmpeg)" >> "$GITHUB_ENV"
+          echo "FETCH_FFMPEG=false" >> "$GITHUB_ENV"
+          echo "MAX_PLAYLIST_ITEMS=10" >> "$GITHUB_ENV"
+          echo "UPLOAD_WORKERS=8" >> "$GITHUB_ENV"
+
+      - name: 下载并上传
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TG_SESSION: ${{ secrets.TG_SESSION }}
+          YT2TG_URLS_INPUT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.urls || github.event.comment.body }}
+          TZ: Asia/Shanghai
+        run: node actions-run.js
+
+      - name: 回报结果到 Issue
+        if: ${{ !cancelled() && github.event_name == 'issue_comment' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [ -f yt2tg-report.md ]; then
+            gh issue comment "$ISSUE_NUMBER" --body-file yt2tg-report.md
+          else
+            gh issue comment "$ISSUE_NUMBER" --body "❌ 运行异常（未产出报告），详见 Actions 日志"
+          fi
