@@ -164,6 +164,7 @@ function downloadItem(cfg, jobDir, url, onProgress, procRef) {
     if (procRef) procRef.proc = p;
     const files = [];
     let stderrTail = '';
+    let outTail = '';
     let lastEmit = 0;
     let finalLine = '';
 
@@ -192,6 +193,8 @@ function downloadItem(cfg, jobDir, url, onProgress, procRef) {
       const fp = line.trim();
       if (fp && !fp.startsWith('[') && !fp.startsWith('ERROR') && fs.existsSync(fp)) {
         files.push(fp);
+      } else if (fp && !fp.startsWith('[') && !fs.existsSync(fp)) {
+        outTail = (outTail + fp + " | ").slice(-400);
       }
     };
 
