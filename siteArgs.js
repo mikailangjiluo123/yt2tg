@@ -19,9 +19,27 @@ let cookieFilePromise = null;
 
 function biliCookieFile() {
   if (!cookieFilePromise) {
-    cookieFilePromise = build().catch((e) => { cookieFilePromise = null; throw e; });
+    const envCookie = (process.env.BILI_COOKIE || '').trim();
+    cookieFilePromise = (envCookie ? Promise.resolve(writeHeaderCookieFile(envCookie)) : build())
+      .catch((e) => { cookieFilePromise = null; throw e; });
   }
   return cookieFilePromise;
+}
+
+// BILI_COOKIE: a raw browser Cookie header ("k=v; k=v") for .bilibili.com.
+// Real-browser cookies clear the WAF challenge that anonymous spi cookies can't.
+function writeHeaderCookieFile(raw) {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bili-')), 'cookies.txt');
+  const exp = Math.floor(Date.now() / 1000) + 31536000;
+  const pairs = raw.split(';').map((s) => s.trim()).filter(Boolean).map((s) => {
+    const i = s.indexOf('=');
+    return i > 0 ? [s.slice(0, i).trim(), s.slice(i + 1).trim()] : null;
+  }).filter(Boolean);
+  if (!pairs.length) throw new Error('BILI_COOKIE 不是 k=v; k=v 格式');
+  const body = pairs.map(([n, v]) => `.bilibili.com\tTRUE\t/\tTRUE\t${exp}\t${n}\t${v}`).join('\n');
+  fs.writeFileSync(file, '# Netscape HTTP Cookie File\n' + body + '\n');
+  console.log('[siteArgs] BILI_COOKIE used, ' + pairs.length + ' cookies: ' + pairs.map((p) => p[0]).join(','));
+  return file;
 }
 
 async function build() {
